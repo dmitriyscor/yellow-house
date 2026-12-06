@@ -5,7 +5,11 @@
 #include "SlavicCharacterTypes.h"
 #include "SlavicCharacter.generated.h"
 
+class ASlavicFlashlight;
+class UAnimSequence;
 class UCameraComponent;
+class USkeletalMeshComponent;
+namespace EAnimationMode { enum Type : int; }
 
 UCLASS(Blueprintable)
 class YELLOWHOUSE_API ASlavicCharacter : public ACharacter
@@ -45,6 +49,21 @@ public:
     UFUNCTION(BlueprintCallable, Category = "Slavic|Stance")
     void RequestStand();
 
+    UFUNCTION(BlueprintCallable, Category = "Slavic|Flashlight")
+    void ToggleFlashlight();
+
+    UFUNCTION(BlueprintCallable, Category = "Slavic|Flashlight")
+    void RequestFlashlightWinding(bool bHeld);
+
+    UFUNCTION(BlueprintCallable, Category = "Slavic|Flashlight")
+    void RequestFlashlightPump();
+
+    void HandleFlashlightWindingInput(bool bPressed);
+    void StopFlashlightWinding();
+
+    UFUNCTION(BlueprintPure, Category = "Slavic|Flashlight")
+    bool IsFlashlightEquipped() const { return bFlashlightEquipped; }
+
     UFUNCTION(BlueprintPure, Category = "Slavic|Stance")
     bool CanOccupyStance(ECharacterStance Stance) const;
 
@@ -71,6 +90,8 @@ public:
     float GetStanceAlpha() const { return StanceAlpha; }
 
 protected:
+    virtual void BeginPlay() override;
+    virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
     virtual void PostInitializeComponents() override;
     virtual void OnMovementModeChanged(EMovementMode PreviousMode, uint8 PreviousCustomMode) override;
     virtual bool CanJumpInternal_Implementation() const override;
@@ -80,6 +101,24 @@ protected:
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Slavic|Camera")
     TObjectPtr<UCameraComponent> FirstPersonCameraComponent;
+
+    UPROPERTY(EditDefaultsOnly, Category = "Slavic|Flashlight")
+    TSubclassOf<ASlavicFlashlight> FlashlightClass;
+
+    UPROPERTY(EditDefaultsOnly, Category = "Slavic|Flashlight")
+    TObjectPtr<UAnimSequence> FlashlightHoldPose;
+
+    UPROPERTY(EditDefaultsOnly, Category = "Slavic|Flashlight")
+    FName FlashlightArmsTag = TEXT("FlashlightArms");
+
+    UPROPERTY(EditDefaultsOnly, Category = "Slavic|Flashlight")
+    FName FlashlightGripSocket = TEXT("hand_r");
+
+    UPROPERTY(EditDefaultsOnly, Category = "Slavic|Flashlight")
+    FTransform FlashlightGrip = FTransform::Identity;
+
+    UPROPERTY(EditDefaultsOnly, Category = "Slavic|Flashlight")
+    FVector FlashlightArmsOffset = FVector::ZeroVector;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Slavic|Stance")
     FStanceConfig StandingConfig;
@@ -136,4 +175,14 @@ private:
     float StanceAlpha = 1.0f;
     bool bSprintHeld = false;
     bool bCrouchHeld = false;
+
+    UPROPERTY(Transient)
+    TObjectPtr<ASlavicFlashlight> InventoryFlashlight;
+
+    UPROPERTY(Transient)
+    TObjectPtr<USkeletalMeshComponent> FlashlightArms;
+
+    FVector SavedArmsLocation = FVector::ZeroVector;
+    EAnimationMode::Type SavedArmsAnimationMode{};
+    bool bFlashlightEquipped = false;
 };

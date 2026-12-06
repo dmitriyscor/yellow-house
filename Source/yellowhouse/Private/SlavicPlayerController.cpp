@@ -136,6 +136,16 @@ void ASlavicPlayerController::BindCharacterInput(UEnhancedInputComponent& Input,
     {
         Input.BindAction(IA_Prone, ETriggerEvent::Started, &SlavicPawn, &ASlavicCharacter::RequestProne);
     }
+    if (IA_ToggleFlashlight)
+    {
+        Input.BindAction(IA_ToggleFlashlight, ETriggerEvent::Started, &SlavicPawn, &ASlavicCharacter::ToggleFlashlight);
+    }
+    if (IA_WindFlashlight)
+    {
+        Input.BindAction(IA_WindFlashlight, ETriggerEvent::Started, &SlavicPawn, &ASlavicCharacter::HandleFlashlightWindingInput, true);
+        Input.BindAction(IA_WindFlashlight, ETriggerEvent::Completed, &SlavicPawn, &ASlavicCharacter::HandleFlashlightWindingInput, false);
+        Input.BindAction(IA_WindFlashlight, ETriggerEvent::Canceled, &SlavicPawn, &ASlavicCharacter::StopFlashlightWinding);
+    }
 }
 
 void ASlavicPlayerController::InstallGameplayMapping()
@@ -194,6 +204,7 @@ void ASlavicPlayerController::FlushPressedKeys()
         SlavicPawn->RequestSprint(false);
         SlavicPawn->RequestCrouch(false);
         SlavicPawn->ReleaseJump();
+        SlavicPawn->StopFlashlightWinding();
     }
 }
 

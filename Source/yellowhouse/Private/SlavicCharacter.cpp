@@ -1,12 +1,16 @@
 #include "SlavicCharacter.h"
 
+#include "Animation/AnimSequence.h"
 #include "Camera/CameraComponent.h"
 #include "CollisionQueryParams.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/PawnNoiseEmitterComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Engine/ScopedMovementUpdate.h"
 #include "Engine/World.h"
 #include "EnhancedInputComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "SlavicFlashlight.h"
 #include "SlavicPlayerController.h"
 
 namespace
@@ -38,6 +42,8 @@ ASlavicCharacter::ASlavicCharacter()
     FirstPersonCameraComponent->SetRelativeLocation(FVector(0.0, 0.0, StandingConfig.CameraEyeHeight));
     FirstPersonCameraComponent->bUsePawnControlRotation = true;
 
+    CreateDefaultSubobject<UPawnNoiseEmitterComponent>(TEXT("PawnNoiseEmitter"));
+
     bUseControllerRotationYaw = true;
     UCharacterMovementComponent* Movement = GetCharacterMovement();
     Movement->bOrientRotationToMovement = false;
@@ -61,6 +67,121 @@ void ASlavicCharacter::PostInitializeComponents()
     ApplyMovementTuning();
 }
 
+void ASlavicCharacter::BeginPlay()
+{
+    Super::BeginPlay();
+    if (!FlashlightClass)
+    {
+        return;
+    }
+
+    TInlineComponentArray<USkeletalMeshComponent*> Meshes(this);
+    for (USkeletalMeshComponent* ArmsMesh : Meshes)
+    {
+        if (ArmsMesh->ComponentHasTag(FlashlightArmsTag) && ArmsMesh->DoesSocketExist(FlashlightGripSocket))
+        {
+            FlashlightArms = ArmsMesh;
+            break;
+        }
+    }
+    if (!FlashlightArms)
+    {
+        UE_LOG(LogTemp, Warning, TEXT("%s has no flashlight arms with socket %s."),
+            *GetName(), *FlashlightGripSocket.ToString());
+        return;
+    }
+
+    FActorSpawnParameters SpawnParameters;
+    SpawnParameters.Owner = this;
+    SpawnParameters.Instigator = this;
+    SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+    InventoryFlashlight = GetWorld()->SpawnActor<ASlavicFlashlight>(
+        FlashlightClass, FlashlightArms->GetComponentTransform(), SpawnParameters);
+    if (InventoryFlashlight)
+    {
+        if (InventoryFlashlight->AttachToComponent(FlashlightArms,
+            FAttachmentTransformRules::KeepRelativeTransform, FlashlightGripSocket))
+        {
+            InventoryFlashlight->SetActorRelativeTransform(FlashlightGrip);
+        }
+        else
+        {
+            InventoryFlashlight->Destroy();
+            InventoryFlashlight = nullptr;
+        }
+    }
+}
+
+void ASlavicCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+    if (IsValid(InventoryFlashlight))
+    {
+        InventoryFlashlight->Destroy();
+    }
+    Super::EndPlay(EndPlayReason);
+}
+
+void ASlavicCharacter::ToggleFlashlight()
+{
+    if (!IsValid(InventoryFlashlight) || !IsValid(FlashlightArms))
+    {
+        return;
+    }
+
+    bFlashlightEquipped = !bFlashlightEquipped;
+    if (bFlashlightEquipped)
+    {
+        SavedArmsLocation = FlashlightArms->GetRelativeLocation();
+        FlashlightArms->SetRelativeLocation(SavedArmsLocation + FlashlightArmsOffset);
+        if (FlashlightHoldPose)
+        {
+            SavedArmsAnimationMode = FlashlightArms->GetAnimationMode();
+            FlashlightArms->PlayAnimation(FlashlightHoldPose, false);
+        }
+    }
+    else
+    {
+        FlashlightArms->SetRelativeLocation(SavedArmsLocation);
+        if (FlashlightHoldPose)
+        {
+            FlashlightArms->SetAnimationMode(SavedArmsAnimationMode);
+        }
+    }
+    InventoryFlashlight->SetEquipped(bFlashlightEquipped);
+}
+
+void ASlavicCharacter::RequestFlashlightWinding(bool bHeld)
+{
+    if (IsValid(InventoryFlashlight))
+    {
+        InventoryFlashlight->SetWinding(bHeld);
+    }
+}
+
+void ASlavicCharacter::RequestFlashlightPump()
+{
+    if (IsValid(InventoryFlashlight))
+    {
+        InventoryFlashlight->Pump();
+    }
+}
+
+void ASlavicCharacter::HandleFlashlightWindingInput(bool bPressed)
+{
+    if (IsValid(InventoryFlashlight))
+    {
+        InventoryFlashlight->SetWindingInput(bPressed);
+    }
+}
+
+void ASlavicCharacter::StopFlashlightWinding()
+{
+    if (IsValid(InventoryFlashlight))
+    {
+        InventoryFlashlight->StopWinding();
+    }
+}
+
 void ASlavicCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
     Super::SetupPlayerInputComponent(PlayerInputComponent);
@@ -80,6 +201,7 @@ void ASlavicCharacter::PawnClientRestart()
     RequestSprint(false);
     RequestCrouch(false);
     ReleaseJump();
+    StopFlashlightWinding();
 
     if (ASlavicPlayerController* SlavicController = Cast<ASlavicPlayerController>(GetController()))
     {
@@ -93,6 +215,7 @@ void ASlavicCharacter::UnPossessed()
     RequestSprint(false);
     RequestCrouch(false);
     ReleaseJump();
+    StopFlashlightWinding();
     Super::UnPossessed();
 }
 
