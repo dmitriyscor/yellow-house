@@ -6,6 +6,7 @@
 #include "SlavicCharacter.generated.h"
 
 class ASlavicFlashlight;
+class UAnimNotify;
 class UAnimSequence;
 class UCameraComponent;
 class USkeletalMeshComponent;
@@ -64,6 +65,9 @@ public:
     UFUNCTION(BlueprintPure, Category = "Slavic|Flashlight")
     bool IsFlashlightEquipped() const { return bFlashlightEquipped; }
 
+    UFUNCTION(BlueprintPure, Category = "Slavic|Footsteps")
+    static float GetFootstepVolumeMultiplier(const AActor* FootstepOwner);
+
     UFUNCTION(BlueprintPure, Category = "Slavic|Stance")
     bool CanOccupyStance(ECharacterStance Stance) const;
 
@@ -101,6 +105,12 @@ protected:
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Slavic|Camera")
     TObjectPtr<UCameraComponent> FirstPersonCameraComponent;
+
+    UPROPERTY(EditDefaultsOnly, Category = "Slavic|Footsteps")
+    TSubclassOf<UAnimNotify> FootstepNotifyClass;
+
+    UPROPERTY(EditDefaultsOnly, Category = "Slavic|Footsteps", meta = (ClampMin = "1.0", Units = "cm"))
+    float FootstepDistance = 140.0f;
 
     UPROPERTY(EditDefaultsOnly, Category = "Slavic|Flashlight")
     TSubclassOf<ASlavicFlashlight> FlashlightClass;
@@ -157,6 +167,9 @@ protected:
     ECharacterStance TargetStance = ECharacterStance::Standing;
 
 private:
+    UFUNCTION()
+    void UpdateFootsteps(float DeltaSeconds, FVector OldLocation, FVector OldVelocity);
+
     const FStanceConfig& GetConfig(ECharacterStance Stance) const;
     float GetStanceHalfHeight(ECharacterStance Stance) const;
     bool CanFitCapsuleHeight(float TargetHalfHeight) const;
@@ -171,6 +184,7 @@ private:
     void ApplyMovementTuning();
 
     FVector2D MoveInput = FVector2D::ZeroVector;
+    double DistanceSinceFootstep = 0.0;
     float TransitionStartHalfHeight = 60.0f;
     float StanceAlpha = 1.0f;
     bool bSprintHeld = false;

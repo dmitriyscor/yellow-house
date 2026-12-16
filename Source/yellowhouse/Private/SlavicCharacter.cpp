@@ -1,5 +1,7 @@
 #include "SlavicCharacter.h"
 
+#include "Animation/AnimNotifies/AnimNotify.h"
+#include "Animation/AnimNotifyQueue.h"
 #include "Animation/AnimSequence.h"
 #include "Camera/CameraComponent.h"
 #include "CollisionQueryParams.h"
@@ -70,6 +72,11 @@ void ASlavicCharacter::PostInitializeComponents()
 void ASlavicCharacter::BeginPlay()
 {
     Super::BeginPlay();
+    if (FootstepNotifyClass && GetMesh() && GetNetMode() != NM_DedicatedServer)
+    {
+        OnCharacterMovementUpdated.AddDynamic(this, &ASlavicCharacter::UpdateFootsteps);
+    }
+
     if (!FlashlightClass)
     {
         return;
@@ -225,6 +232,42 @@ void ASlavicCharacter::Tick(float DeltaSeconds)
     UpdateCapsule(DeltaSeconds);
     UpdateSprint();
     UpdateCamera(DeltaSeconds);
+}
+
+float ASlavicCharacter::GetFootstepVolumeMultiplier(const AActor* FootstepOwner)
+{
+    const ASlavicCharacter* Character = Cast<ASlavicCharacter>(FootstepOwner);
+    if (!Character)
+    {
+        return 1.0f;
+    }
+
+    if (Character->IsProning() || Character->TargetStance == ECharacterStance::Proning)
+    {
+        return 0.0f;
+    }
+
+    return Character->IsCrouching() || Character->TargetStance == ECharacterStance::Crouching ? 0.5f : 1.0f;
+}
+
+void ASlavicCharacter::UpdateFootsteps(float, FVector OldLocation, FVector)
+{
+    const UCharacterMovementComponent* Movement = GetCharacterMovement();
+    if (!Movement->IsMovingOnGround() || Movement->bJustTeleported || GetFootstepVolumeMultiplier(this) == 0.0f)
+    {
+        DistanceSinceFootstep = 0.0;
+        return;
+    }
+
+    // The movement update supplies the position before movement, so capsule height changes do not count.
+    DistanceSinceFootstep += FVector::Dist2D(OldLocation, GetActorLocation());
+    const double StepDistance = FMath::Max(FootstepDistance, 1.0f) * (IsSprinting() ? 1.5f : 1.0f);
+    if (DistanceSinceFootstep >= StepDistance)
+    {
+        DistanceSinceFootstep = FMath::Fmod(DistanceSinceFootstep, StepDistance);
+        // BP_Footstep traces from the mesh owner and does not require an animation sequence.
+        FootstepNotifyClass.GetDefaultObject()->Notify(GetMesh(), nullptr, FAnimNotifyEventReference{});
+    }
 }
 
 void ASlavicCharacter::ApplyMoveInput(FVector2D Value)

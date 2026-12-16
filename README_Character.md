@@ -1,0 +1,22 @@
+# First-person character
+
+## Character Movement
+
+Walk with **WASD** or the **left stick**. Hold **Left Shift** or click and hold **L3** to sprint while moving forward on the ground. Toggle crouch with **C**, **Left Ctrl**, or **Circle**, and toggle crawl with **X** or **R3**. Crouching and crawling lower the camera and collision capsule and reduce movement speed. Returning to a taller stance requires enough overhead clearance.
+
+- [SlavicCharacter.cpp](Source/yellowhouse/Private/SlavicCharacter.cpp), [SlavicCharacter.h](Source/yellowhouse/Public/SlavicCharacter.h), and [SlavicCharacterTypes.h](Source/yellowhouse/Public/SlavicCharacterTypes.h) handle movement, stance transitions, collision checks, and camera height.
+- [SlavicPlayerController.cpp](Source/yellowhouse/Private/SlavicPlayerController.cpp), [BP_SlavicController](Content/FirstPerson/BP_SlavicController.uasset), and [IMC_CharacterOnFoot](Content/MenuSystemPro/Blueprints/Input/CharacterOnFoot/IMC_CharacterOnFoot.uasset) route and map gameplay inputs. [BP_FirstPersonCharacter](Content/FirstPerson/Blueprints/BP_FirstPersonCharacter.uasset) holds the character defaults.
+
+## Flashlight
+
+Press **F** or **Triangle** to draw or stow the flashlight. Hold **right mouse** or **R2** to wind slowly and quietly, or tap it rapidly for faster, louder pumps. Five pumps charge it fully from empty. The beam dims as charge drains, and charge keeps draining while stowed.
+
+- [SlavicCharacter.cpp](Source/yellowhouse/Private/SlavicCharacter.cpp) spawns one flashlight at startup and attaches it to the right hand. [BP_FirstPersonCharacter](Content/FirstPerson/Blueprints/BP_FirstPersonCharacter.uasset) sets the grip and [FP_FlashlightHold](Content/FirstPerson/Hands/FP_FlashlightHold.uasset) supplies the pose.
+- [SlavicFlashlight.cpp](Source/yellowhouse/Private/SlavicFlashlight.cpp) and [SlavicFlashlight.h](Source/yellowhouse/Public/SlavicFlashlight.h) handle winding, charge, and brightness. [BP_Flashlight](Content/Flashlight/BP_Flashlight.uasset) supplies the model, light, and sound settings.
+
+## Footsteps
+
+Footsteps trigger after a set distance of grounded movement. The default spacing is **140 cm** for walking and crouching, and sprinting uses **1.5×** that distance. Crouched footsteps play at **50% volume**. Crawling produces no footsteps.
+
+- [SlavicCharacter.cpp](Source/yellowhouse/Private/SlavicCharacter.cpp) tracks distance and sets the stance volume. Set **Footstep Distance** in [BP_FirstPersonCharacter](Content/FirstPerson/Blueprints/BP_FirstPersonCharacter.uasset) under **Class Defaults → Slavic → Footsteps**.
+- [BP_Footstep](Content/Footsteps/BP_Footstep.uasset) traces the floor and selects a cue from its physical surface type. Untagged floors use the pavement cue. The assets live in [Footsteps](Content/Footsteps).
