@@ -9,7 +9,7 @@ Walk with **WASD** or the **left stick**. Hold **Left Shift** or click and hold 
 
 ## Flashlight
 
-Press **F** or **Triangle** to draw or stow the flashlight. Hold **right mouse** or **R2** to wind slowly and quietly, or tap it rapidly for faster, louder pumps. Five pumps charge it fully from empty. The beam dims as charge drains, and charge keeps draining while stowed.
+Press **F** or **Triangle** to draw or stow the flashlight. Hold **right mouse**, **R**, or **R2** to wind slowly and quietly, or tap it rapidly for faster, louder pumps. Five pumps charge it fully from empty. The beam dims as charge drains, and charge keeps draining while stowed.
 
 - [SlavicCharacter.cpp](Source/yellowhouse/Private/SlavicCharacter.cpp) spawns one flashlight at startup and attaches it to the right hand. [BP_FirstPersonCharacter](Content/FirstPerson/Blueprints/BP_FirstPersonCharacter.uasset) sets the grip and [FP_FlashlightHold](Content/FirstPerson/Hands/FP_FlashlightHold.uasset) supplies the pose.
 - [SlavicFlashlight.cpp](Source/yellowhouse/Private/SlavicFlashlight.cpp) and [SlavicFlashlight.h](Source/yellowhouse/Public/SlavicFlashlight.h) handle winding, charge, and brightness. [BP_Flashlight](Content/Flashlight/BP_Flashlight.uasset) supplies the model, light, and sound settings.
