@@ -136,6 +136,10 @@ void ASlavicPlayerController::BindCharacterInput(UEnhancedInputComponent& Input,
     {
         Input.BindAction(IA_Prone, ETriggerEvent::Started, &SlavicPawn, &ASlavicCharacter::RequestProne);
     }
+    if (IA_Interact)
+    {
+        Input.BindAction(IA_Interact, ETriggerEvent::Started, &SlavicPawn, &ASlavicCharacter::TryInteract);
+    }
     if (IA_ToggleFlashlight)
     {
         Input.BindAction(IA_ToggleFlashlight, ETriggerEvent::Started, &SlavicPawn, &ASlavicCharacter::ToggleFlashlight);

@@ -12,7 +12,9 @@
 #include "Engine/World.h"
 #include "EnhancedInputComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/Controller.h"
 #include "SlavicFlashlight.h"
+#include "SlavicMasterItem.h"
 #include "SlavicPlayerController.h"
 
 namespace
@@ -284,6 +286,34 @@ void ASlavicCharacter::ApplyLookInput(FVector2D Value)
 {
     AddControllerYawInput(Value.X);
     AddControllerPitchInput(Value.Y);
+}
+
+void ASlavicCharacter::TryInteract()
+{
+    const AController* PlayerController = GetController();
+    if (!PlayerController || InteractionDistance <= 0.0f)
+    {
+        return;
+    }
+
+    FVector ViewLocation;
+    FRotator ViewRotation;
+    PlayerController->GetPlayerViewPoint(ViewLocation, ViewRotation);
+    const FVector TraceEnd = ViewLocation + ViewRotation.Vector() * InteractionDistance;
+    FCollisionQueryParams Params(SCENE_QUERY_STAT(SlavicInteraction), false, this);
+    if (InventoryFlashlight)
+    {
+        Params.AddIgnoredActor(InventoryFlashlight);
+    }
+
+    FHitResult Hit;
+    if (GetWorld()->LineTraceSingleByChannel(Hit, ViewLocation, TraceEnd, ECC_Visibility, Params))
+    {
+        if (ASlavicMasterItem* Item = Cast<ASlavicMasterItem>(Hit.GetActor()))
+        {
+            Item->Interact(this);
+        }
+    }
 }
 
 void ASlavicCharacter::RequestSprint(bool bPressed)

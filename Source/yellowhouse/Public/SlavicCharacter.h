@@ -32,6 +32,9 @@ public:
     UFUNCTION(BlueprintCallable, Category = "Slavic|Input")
     void ApplyLookInput(FVector2D Value);
 
+    UFUNCTION(BlueprintCallable, Category = "Slavic|Interaction")
+    void TryInteract();
+
     UFUNCTION(BlueprintCallable, Category = "Slavic|Input")
     void RequestJump();
 
@@ -105,6 +108,9 @@ protected:
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Slavic|Camera")
     TObjectPtr<UCameraComponent> FirstPersonCameraComponent;
+
+    UPROPERTY(EditDefaultsOnly, Category = "Slavic|Interaction", meta = (ClampMin = "0.0", Units = "cm"))
+    float InteractionDistance = 200.0f;
 
     UPROPERTY(EditDefaultsOnly, Category = "Slavic|Footsteps")
     TSubclassOf<UAnimNotify> FootstepNotifyClass;

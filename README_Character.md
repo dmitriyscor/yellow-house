@@ -20,3 +20,7 @@ Footsteps trigger after a set distance of grounded movement. The default spacing
 
 - [SlavicCharacter.cpp](Source/yellowhouse/Private/SlavicCharacter.cpp) tracks distance and sets the stance volume. Set **Footstep Distance** in [BP_FirstPersonCharacter](Content/FirstPerson/Blueprints/BP_FirstPersonCharacter.uasset) under **Class Defaults → Slavic → Footsteps**.
 - [BP_Footstep](Content/Footsteps/BP_Footstep.uasset) traces the floor and selects a cue from its physical surface type. Untagged floors use the pavement cue. The assets live in [Footsteps](Content/Footsteps).
+
+## Interaction
+
+Aim at an interactable object and press **E** or **left-click** to use it. [Interactable item list](Interactable.md)

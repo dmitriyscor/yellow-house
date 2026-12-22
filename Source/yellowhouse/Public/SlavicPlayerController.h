@@ -64,6 +64,9 @@ protected:
     UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Slavic|Input")
     TObjectPtr<UInputAction> IA_Prone;
 
+    UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Slavic|Interaction")
+    TObjectPtr<UInputAction> IA_Interact;
+
     UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Slavic|Flashlight")
     TObjectPtr<UInputAction> IA_ToggleFlashlight;
 
