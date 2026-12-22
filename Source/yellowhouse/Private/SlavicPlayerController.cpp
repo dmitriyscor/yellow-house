@@ -7,6 +7,7 @@
 #include "InputAction.h"
 #include "InputActionValue.h"
 #include "InputMappingContext.h"
+#include "InputCoreTypes.h"
 #include "SlavicCharacter.h"
 #include "UObject/Class.h"
 #include "UObject/StructOnScope.h"
@@ -87,6 +88,11 @@ void ASlavicPlayerController::SetupInputComponent()
 {
     Super::SetupInputComponent();
 
+    if (InputComponent)
+    {
+        InputComponent->BindKey(EKeys::Tab, IE_Pressed, this, &ASlavicPlayerController::ToggleTabMenu);
+    }
+
     if (UEnhancedInputComponent* EnhancedInput = Cast<UEnhancedInputComponent>(InputComponent); EnhancedInput && IA_Pause)
     {
         EnhancedInput->BindAction(IA_Pause, ETriggerEvent::Completed, this, &ASlavicPlayerController::HandlePause);
@@ -136,6 +142,10 @@ void ASlavicPlayerController::BindCharacterInput(UEnhancedInputComponent& Input,
     {
         Input.BindAction(IA_Prone, ETriggerEvent::Started, &SlavicPawn, &ASlavicCharacter::RequestProne);
     }
+    if (IA_Interact)
+    {
+        Input.BindAction(IA_Interact, ETriggerEvent::Started, &SlavicPawn, &ASlavicCharacter::TryInteract);
+    }
     if (IA_ToggleFlashlight)
     {
         Input.BindAction(IA_ToggleFlashlight, ETriggerEvent::Started, &SlavicPawn, &ASlavicCharacter::ToggleFlashlight);
@@ -179,6 +189,10 @@ void ASlavicPlayerController::RemoveGameplayMapping()
 
 void ASlavicPlayerController::SetPawn(APawn* InPawn)
 {
+    if (InPawn != GetPawn())
+    {
+        CloseTabMenu();
+    }
     Super::SetPawn(InPawn);
     if (!Cast<ASlavicCharacter>(InPawn))
     {
@@ -188,6 +202,7 @@ void ASlavicPlayerController::SetPawn(APawn* InPawn)
 
 void ASlavicPlayerController::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+    CloseTabMenu();
 #if PLATFORM_WINDOWS
     IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().RemoveAll(this);
 #endif
@@ -240,6 +255,11 @@ void ASlavicPlayerController::HandleLook(const FInputActionValue& Value, bool bM
 
 void ASlavicPlayerController::HandlePause()
 {
+    if (IsTabMenuOpen())
+    {
+        return;
+    }
+
     if (!IsLocalController() || !MenuControllerComponentClass)
     {
         return;

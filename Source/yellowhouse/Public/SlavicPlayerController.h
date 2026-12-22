@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerController.h"
+#include "SlavicTabMenuTypes.h"
 #include "SlavicPlayerController.generated.h"
 
 class ASlavicCharacter;
@@ -10,6 +11,7 @@ class UEnhancedInputComponent;
 class UEnhancedInputLocalPlayerSubsystem;
 class UInputAction;
 class UInputMappingContext;
+class USlavicTabMenuWidget;
 struct FInputActionValue;
 
 UCLASS(Blueprintable)
@@ -18,8 +20,43 @@ class YELLOWHOUSE_API ASlavicPlayerController : public APlayerController
     GENERATED_BODY()
 
 public:
+    ASlavicPlayerController();
+
     void BindCharacterInput(UEnhancedInputComponent& Input, ASlavicCharacter& SlavicPawn);
     void InstallGameplayMapping();
+
+    UFUNCTION(BlueprintCallable, Category = "Slavic|Tab Menu")
+    void ToggleTabMenu();
+
+    UFUNCTION(BlueprintCallable, Category = "Slavic|Tab Menu")
+    void CloseTabMenu();
+
+    UFUNCTION(BlueprintCallable, Category = "Slavic|Tab Menu")
+    void SetTabMenuPage(ESlavicTabMenuPage Page);
+
+    UFUNCTION(BlueprintPure, Category = "Slavic|Tab Menu")
+    ESlavicTabMenuPage GetTabMenuPage() const { return TabMenuPage; }
+
+    UFUNCTION(BlueprintPure, Category = "Slavic|Tab Menu")
+    bool IsTabMenuOpen() const { return TabMenuWidget != nullptr; }
+
+    UFUNCTION(BlueprintCallable, Category = "Slavic|Tab Menu|Inventory")
+    void MoveInventorySelection(int32 Steps);
+
+    UFUNCTION(BlueprintPure, Category = "Slavic|Tab Menu|Inventory")
+    int32 GetInventoryItemCount() const { return InventoryItems.Num(); }
+
+    /** Relative to the selected item. Use -1, 0, and 1 for the three wheel slots. */
+    UFUNCTION(BlueprintPure, Category = "Slavic|Tab Menu|Inventory")
+    bool GetInventoryItemAtOffset(int32 Offset, FSlavicInventoryItem& Item) const;
+
+    /** Add a new entry or replace an existing entry with the same ItemId. */
+    UFUNCTION(BlueprintCallable, Category = "Slavic|Tab Menu|Inventory")
+    void AddOrUpdateInventoryItem(const FSlavicInventoryItem& Item);
+
+    /** Returns true when the pawn has a chargeable flashlight. Fraction is in [0, 1]. */
+    UFUNCTION(BlueprintPure, Category = "Slavic|Tab Menu|Status")
+    bool GetFlashlightStatus(float& ChargeFraction) const;
 
     virtual void SetPawn(APawn* InPawn) override;
     virtual void FlushPressedKeys() override;
@@ -64,6 +101,9 @@ protected:
     UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Slavic|Input")
     TObjectPtr<UInputAction> IA_Prone;
 
+    UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Slavic|Interaction")
+    TObjectPtr<UInputAction> IA_Interact;
+
     UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Slavic|Flashlight")
     TObjectPtr<UInputAction> IA_ToggleFlashlight;
 
@@ -77,6 +117,12 @@ protected:
     UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Slavic|Menu")
     TSubclassOf<UActorComponent> MenuControllerComponentClass;
 
+    UPROPERTY(EditDefaultsOnly, Category = "Slavic|Tab Menu")
+    TSubclassOf<USlavicTabMenuWidget> TabMenuWidgetClass;
+
+    UPROPERTY(EditDefaultsOnly, Category = "Slavic|Tab Menu|Inventory")
+    TArray<FSlavicInventoryItem> InventoryItems;
+
 private:
 #if PLATFORM_WINDOWS
     void RouteSonyGamepadForSingleLocalPlayer();
@@ -86,6 +132,13 @@ private:
     void HandleMove(const FInputActionValue& Value);
     void HandleLook(const FInputActionValue& Value, bool bMouseLook);
     void HandlePause();
+    void RefreshTabMenu();
+
+    UPROPERTY(Transient)
+    TObjectPtr<USlavicTabMenuWidget> TabMenuWidget;
+
+    ESlavicTabMenuPage TabMenuPage = ESlavicTabMenuPage::Inventory;
+    int32 SelectedInventoryIndex = 0;
 
     TWeakObjectPtr<UEnhancedInputLocalPlayerSubsystem> MappingSubsystem;
 
