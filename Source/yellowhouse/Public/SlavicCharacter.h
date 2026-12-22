@@ -68,6 +68,8 @@ public:
     UFUNCTION(BlueprintPure, Category = "Slavic|Flashlight")
     bool IsFlashlightEquipped() const { return bFlashlightEquipped; }
 
+    bool GetInventoryFlashlightCharge(float& ChargeFraction) const;
+
     UFUNCTION(BlueprintPure, Category = "Slavic|Footsteps")
     static float GetFootstepVolumeMultiplier(const AActor* FootstepOwner);
 

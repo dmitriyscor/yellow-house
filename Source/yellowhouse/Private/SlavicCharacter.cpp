@@ -130,6 +130,13 @@ void ASlavicCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
     Super::EndPlay(EndPlayReason);
 }
 
+bool ASlavicCharacter::GetInventoryFlashlightCharge(float& ChargeFraction) const
+{
+    const bool bHasFlashlight = IsValid(InventoryFlashlight);
+    ChargeFraction = bHasFlashlight ? InventoryFlashlight->GetCharge() : 0.0f;
+    return bHasFlashlight;
+}
+
 void ASlavicCharacter::ToggleFlashlight()
 {
     if (!IsValid(InventoryFlashlight) || !IsValid(FlashlightArms))

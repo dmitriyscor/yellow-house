@@ -24,3 +24,9 @@ Footsteps trigger after a set distance of grounded movement. The default spacing
 ## Interaction
 
 Aim at an interactable object and press **E** or **left-click** to use it. [Interactable item list](Interactable.md)
+
+## Tab Menu
+
+Press **Tab** to open the inventory. Use the **left and right arrow keys** to cycle through the item wheel and read the selected item’s description. The bottom status bar shows the flashlight’s live charge. Switch between **Inventory** and **Notebook** using the top tabs, or close the menu with **Tab**, **Esc**, or **Exit**. Map and Notes are planned for the Notebook.
+
+[SlavicTabMenu.cpp](Source/yellowhouse/Private/SlavicTabMenu.cpp) handles menu input, page switching, and item selection. [WBP_TabMenu](Content/TabMenu/WBP_TabMenu.uasset) provides the layout. The [Widget Blueprint setup guide](Docs/TabMenuSetup.md) covers wiring buttons and refreshing the UI from the controller.
