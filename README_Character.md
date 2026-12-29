@@ -30,3 +30,11 @@ Aim at an interactable object and press **E** or **left-click** to use it. [Inte
 Press **Tab** for Inventory or **N** for Notebook. Press the active page’s key again to close it, or use **Esc** or **Exit** from either page. You can also switch pages using the top tabs. In Inventory, use the **left and right arrow keys** to cycle through the item wheel and read the selected item’s description. The bottom status bar shows the flashlight’s live charge. Map and Notes are planned for the Notebook.
 
 [SlavicTabMenu.cpp](Source/yellowhouse/Private/SlavicTabMenu.cpp) handles menu input, page switching, and item selection. [WBP_TabMenu](Content/TabMenu/WBP_TabMenu.uasset) provides the layout. The [Widget Blueprint setup guide](Docs/TabMenuSetup.md) covers wiring buttons and refreshing the UI from the controller.
+
+## Chest
+
+Interact with a chest to move items between the inventory and storage. Click an item, or select it with the **arrow keys** and press **Enter**, to move it to the other side. Close the chest with **Esc**, **Tab**, or **Circle**. Every chest shows the same contents. Storage has no limit, and the inventory still holds three items. The flashlight cannot be drawn while it is stored. Like the inventory, storage resets when the level is reloaded.
+
+- [SlavicTabMenu.cpp](Source/yellowhouse/Private/SlavicTabMenu.cpp) keeps the stored items on the player controller, next to the inventory, and moves items between them.
+- [SlavicChest.cpp](Source/yellowhouse/Private/SlavicChest.cpp) opens the menu. To add a chest, place another [BP_Chest](Content/Interactables/FirstPerson/BP_Chest.uasset). Swap the placeholder cube in its **Item Mesh** component.
+- [SlavicChestWidget.cpp](Source/yellowhouse/Private/SlavicChestWidget.cpp) fills the menu. Edit the layout in [WBP_Chest](Content/Chest/WBP_Chest.uasset) and [WBP_ChestSlot](Content/Chest/WBP_ChestSlot.uasset), and keep the names of widgets marked as variables.

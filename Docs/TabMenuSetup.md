@@ -26,7 +26,7 @@ For the three wheel slots, call **Get Inventory Item At Offset** with `-1`, `0`,
 
 **Class Defaults → Slavic → Tab Menu → Inventory → Item Catalog** stores the definitions used by pickups. The player starts with the flashlight and can carry three items total. The starting flashlight uses the catalog entry with **Item Id** `Flashlight` or the existing numeric ID `1`. Keep the keys and their artwork in the catalog with unique IDs.
 
-In a pickup Blueprint’s **Event Interact**, get the controller from **Interactor**, cast to **SlavicPlayerController**, and call **Try Pick Up Inventory Item** with the pickup’s **Item Id**. Remove or hide the pickup only when the call returns true. False means the ID is unknown, the player already has that item, or all three slots are occupied.
+In a pickup Blueprint’s **Event Interact**, get the controller from **Interactor**, cast to **SlavicPlayerController**, and call **Try Pick Up Inventory Item** with the pickup’s **Item Id**. Remove or hide the pickup only when the call returns true. False means the ID is unknown, the player already carries or stored that item, or all three slots are occupied.
 
 ## Connect the status bar
 

@@ -144,6 +144,12 @@ void ASlavicCharacter::ToggleFlashlight()
         return;
     }
 
+    const ASlavicPlayerController* SlavicController = GetController<ASlavicPlayerController>();
+    if (!bFlashlightEquipped && SlavicController && !SlavicController->IsCarryingFlashlight())
+    {
+        return;
+    }
+
     bFlashlightEquipped = !bFlashlightEquipped;
     if (bFlashlightEquipped)
     {

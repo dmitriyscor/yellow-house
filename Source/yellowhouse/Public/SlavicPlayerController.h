@@ -11,7 +11,9 @@ class UEnhancedInputComponent;
 class UEnhancedInputLocalPlayerSubsystem;
 class UInputAction;
 class UInputMappingContext;
+class USlavicChestWidget;
 class USlavicTabMenuWidget;
+class UUserWidget;
 struct FInputActionValue;
 
 UCLASS(Blueprintable)
@@ -57,9 +59,40 @@ public:
     UFUNCTION(BlueprintCallable, Category = "Slavic|Tab Menu|Inventory")
     bool AddOrUpdateInventoryItem(const FSlavicInventoryItem& Item);
 
-    /** Pick up a catalog item by ID. Returns false for unknown IDs, duplicates, or a full inventory. */
+    /** Pick up a catalog item by ID. Returns false for unknown IDs, items already carried or stored, or a full inventory. */
     UFUNCTION(BlueprintCallable, Category = "Slavic|Tab Menu|Inventory")
     bool TryPickUpInventoryItem(FName ItemId);
+
+    UFUNCTION(BlueprintPure, Category = "Slavic|Tab Menu|Inventory")
+    int32 GetInventoryCapacity() const { return InventoryCapacity; }
+
+    UFUNCTION(BlueprintPure, Category = "Slavic|Tab Menu|Inventory")
+    const TArray<FSlavicInventoryItem>& GetInventoryItems() const { return OwnedInventoryItems; }
+
+    /** Items kept in the storage shared by every chest. */
+    UFUNCTION(BlueprintPure, Category = "Slavic|Chest")
+    const TArray<FSlavicInventoryItem>& GetStoredItems() const { return StoredItems; }
+
+    /** Move a carried item into the chest storage. */
+    UFUNCTION(BlueprintCallable, Category = "Slavic|Chest")
+    bool StoreInventoryItem(FName ItemId);
+
+    /** Move a stored item back into the inventory. Returns false when the inventory is full. */
+    UFUNCTION(BlueprintCallable, Category = "Slavic|Chest")
+    bool TakeStoredItem(FName ItemId);
+
+    UFUNCTION(BlueprintCallable, Category = "Slavic|Chest")
+    void OpenChest(TSubclassOf<USlavicChestWidget> WidgetClass);
+
+    UFUNCTION(BlueprintCallable, Category = "Slavic|Chest")
+    void CloseChest();
+
+    UFUNCTION(BlueprintPure, Category = "Slavic|Chest")
+    bool IsChestOpen() const { return ChestWidget != nullptr; }
+
+    /** False while the flashlight is in chest storage. */
+    UFUNCTION(BlueprintPure, Category = "Slavic|Tab Menu|Inventory")
+    bool IsCarryingFlashlight() const;
 
     /** Returns true when the pawn has a chargeable flashlight. Fraction is in [0, 1]. */
     UFUNCTION(BlueprintPure, Category = "Slavic|Tab Menu|Status")
@@ -143,12 +176,22 @@ private:
     void HandlePause();
     void ToggleTabMenuPage(ESlavicTabMenuPage Page);
     void RefreshTabMenu();
+    void RefreshChest();
+    bool CanOpenMenu() const;
+    void FocusMenu(UUserWidget& Widget);
+    void ReturnToGame();
 
     UPROPERTY(Transient)
     TObjectPtr<USlavicTabMenuWidget> TabMenuWidget;
 
     UPROPERTY(Transient)
     TArray<FSlavicInventoryItem> OwnedInventoryItems;
+
+    UPROPERTY(Transient)
+    TArray<FSlavicInventoryItem> StoredItems;
+
+    UPROPERTY(Transient)
+    TObjectPtr<USlavicChestWidget> ChestWidget;
 
     static constexpr int32 InventoryCapacity = 3;
     ESlavicTabMenuPage TabMenuPage = ESlavicTabMenuPage::Inventory;

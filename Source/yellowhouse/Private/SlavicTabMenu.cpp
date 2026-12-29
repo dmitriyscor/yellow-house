@@ -4,12 +4,18 @@
 #include "Input/Reply.h"
 #include "InputCoreTypes.h"
 #include "SlavicCharacter.h"
+#include "SlavicChestWidget.h"
 #include "SlavicPlayerController.h"
 
 namespace
 {
     const FName FlashlightItemId(TEXT("Flashlight"));
     const FName NumericFlashlightItemId(TEXT("1"));
+
+    int32 FindItem(const TArray<FSlavicInventoryItem>& Items, FName ItemId)
+    {
+        return Items.IndexOfByPredicate([ItemId](const FSlavicInventoryItem& Item) { return Item.ItemId == ItemId; });
+    }
 }
 
 ASlavicPlayerController::ASlavicPlayerController()
@@ -55,8 +61,7 @@ void ASlavicPlayerController::ToggleTabMenuPage(ESlavicTabMenuPage Page)
         return;
     }
 
-    // Menu System Pro keeps the world running while its pause screen owns the cursor.
-    if (!IsLocalController() || !GetLocalPlayer() || !GetPawn() || !TabMenuWidgetClass || bShowMouseCursor || IsPaused())
+    if (!TabMenuWidgetClass || !CanOpenMenu())
     {
         return;
     }
@@ -74,12 +79,60 @@ void ASlavicPlayerController::ToggleTabMenuPage(ESlavicTabMenuPage Page)
         return;
     }
 
+    FocusMenu(*Widget);
+    RefreshTabMenu();
+}
+
+bool ASlavicPlayerController::CanOpenMenu() const
+{
+    // Menu System Pro keeps the world running while its pause screen owns the cursor.
+    return IsLocalController() && GetLocalPlayer() && GetPawn() && !bShowMouseCursor && !IsPaused();
+}
+
+void ASlavicPlayerController::FocusMenu(UUserWidget& Widget)
+{
     FlushPressedKeys();
     bShowMouseCursor = true;
     FInputModeUIOnly InputMode;
-    InputMode.SetWidgetToFocus(Widget->TakeWidget());
+    InputMode.SetWidgetToFocus(Widget.TakeWidget());
     SetInputMode(InputMode);
-    RefreshTabMenu();
+}
+
+void ASlavicPlayerController::ReturnToGame()
+{
+    bShowMouseCursor = false;
+    SetInputMode(FInputModeGameOnly());
+    FlushPressedKeys();
+}
+
+void ASlavicPlayerController::OpenChest(TSubclassOf<USlavicChestWidget> WidgetClass)
+{
+    if (!WidgetClass || !CanOpenMenu())
+    {
+        return;
+    }
+
+    ChestWidget = CreateWidget<USlavicChestWidget>(this, WidgetClass);
+    if (!ChestWidget || !ChestWidget->AddToPlayerScreen(20))
+    {
+        ChestWidget = nullptr;
+        return;
+    }
+
+    // The slots must exist before the widget passes focus to the first one.
+    RefreshChest();
+    FocusMenu(*ChestWidget);
+}
+
+void ASlavicPlayerController::CloseChest()
+{
+    if (ChestWidget)
+    {
+        USlavicChestWidget* Widget = ChestWidget;
+        ChestWidget = nullptr;
+        Widget->RemoveFromParent();
+        ReturnToGame();
+    }
 }
 
 void ASlavicPlayerController::CloseTabMenu()
@@ -92,9 +145,7 @@ void ASlavicPlayerController::CloseTabMenu()
     USlavicTabMenuWidget* Widget = TabMenuWidget;
     TabMenuWidget = nullptr;
     Widget->RemoveFromParent();
-    bShowMouseCursor = false;
-    SetInputMode(FInputModeGameOnly());
-    FlushPressedKeys();
+    ReturnToGame();
 }
 
 void ASlavicPlayerController::SetTabMenuPage(ESlavicTabMenuPage Page)
@@ -146,10 +197,13 @@ bool ASlavicPlayerController::AddOrUpdateInventoryItem(const FSlavicInventoryIte
         return false;
     }
 
-    if (FSlavicInventoryItem* Existing = OwnedInventoryItems.FindByPredicate([&Item](const FSlavicInventoryItem& Entry)
-        { return Entry.ItemId == Item.ItemId; }))
+    if (const int32 OwnedIndex = FindItem(OwnedInventoryItems, Item.ItemId); OwnedIndex != INDEX_NONE)
     {
-        *Existing = Item;
+        OwnedInventoryItems[OwnedIndex] = Item;
+    }
+    else if (const int32 StoredIndex = FindItem(StoredItems, Item.ItemId); StoredIndex != INDEX_NONE)
+    {
+        StoredItems[StoredIndex] = Item;
     }
     else
     {
@@ -160,26 +214,72 @@ bool ASlavicPlayerController::AddOrUpdateInventoryItem(const FSlavicInventoryIte
         OwnedInventoryItems.Add(Item);
     }
     RefreshTabMenu();
+    RefreshChest();
     return true;
 }
 
 bool ASlavicPlayerController::TryPickUpInventoryItem(FName ItemId)
 {
-    const auto MatchesId = [ItemId](const FSlavicInventoryItem& Item) { return Item.ItemId == ItemId; };
-    if (OwnedInventoryItems.ContainsByPredicate(MatchesId))
+    if (FindItem(OwnedInventoryItems, ItemId) != INDEX_NONE || FindItem(StoredItems, ItemId) != INDEX_NONE)
     {
         return false;
     }
 
-    const FSlavicInventoryItem* Definition = InventoryItems.FindByPredicate(MatchesId);
-    return Definition && AddOrUpdateInventoryItem(*Definition);
+    const int32 Definition = FindItem(InventoryItems, ItemId);
+    return Definition != INDEX_NONE && AddOrUpdateInventoryItem(InventoryItems[Definition]);
+}
+
+bool ASlavicPlayerController::StoreInventoryItem(FName ItemId)
+{
+    const int32 Index = FindItem(OwnedInventoryItems, ItemId);
+    if (Index == INDEX_NONE)
+    {
+        return false;
+    }
+
+    StoredItems.Add(OwnedInventoryItems[Index]);
+    OwnedInventoryItems.RemoveAt(Index);
+    if (SelectedInventoryIndex > Index || SelectedInventoryIndex == OwnedInventoryItems.Num())
+    {
+        SelectedInventoryIndex = FMath::Max(SelectedInventoryIndex - 1, 0);
+    }
+
+    ASlavicCharacter* SlavicPawn = Cast<ASlavicCharacter>(GetPawn());
+    if (SlavicPawn && SlavicPawn->IsFlashlightEquipped() && !IsCarryingFlashlight())
+    {
+        SlavicPawn->ToggleFlashlight();
+    }
+    RefreshTabMenu();
+    RefreshChest();
+    return true;
+}
+
+bool ASlavicPlayerController::TakeStoredItem(FName ItemId)
+{
+    const int32 Index = FindItem(StoredItems, ItemId);
+    if (Index == INDEX_NONE || OwnedInventoryItems.Num() >= InventoryCapacity)
+    {
+        return false;
+    }
+
+    OwnedInventoryItems.Add(StoredItems[Index]);
+    StoredItems.RemoveAt(Index);
+    RefreshTabMenu();
+    RefreshChest();
+    return true;
+}
+
+bool ASlavicPlayerController::IsCarryingFlashlight() const
+{
+    return FindItem(OwnedInventoryItems, FlashlightItemId) != INDEX_NONE ||
+        FindItem(OwnedInventoryItems, NumericFlashlightItemId) != INDEX_NONE;
 }
 
 bool ASlavicPlayerController::GetFlashlightStatus(float& ChargeFraction) const
 {
     ChargeFraction = 0.0f;
     const ASlavicCharacter* SlavicPawn = Cast<ASlavicCharacter>(GetPawn());
-    return SlavicPawn && SlavicPawn->GetInventoryFlashlightCharge(ChargeFraction);
+    return IsCarryingFlashlight() && SlavicPawn && SlavicPawn->GetInventoryFlashlightCharge(ChargeFraction);
 }
 
 void ASlavicPlayerController::RefreshTabMenu()
@@ -187,6 +287,14 @@ void ASlavicPlayerController::RefreshTabMenu()
     if (TabMenuWidget)
     {
         TabMenuWidget->OnTabMenuUpdated();
+    }
+}
+
+void ASlavicPlayerController::RefreshChest()
+{
+    if (ChestWidget)
+    {
+        ChestWidget->Refresh();
     }
 }
 
