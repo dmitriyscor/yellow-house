@@ -47,15 +47,19 @@ public:
     void MoveInventorySelection(int32 Steps);
 
     UFUNCTION(BlueprintPure, Category = "Slavic|Tab Menu|Inventory")
-    int32 GetInventoryItemCount() const { return InventoryItems.Num(); }
+    int32 GetInventoryItemCount() const { return OwnedInventoryItems.Num(); }
 
     /** Relative to the selected item. Use -1, 0, and 1 for the three wheel slots. */
     UFUNCTION(BlueprintPure, Category = "Slavic|Tab Menu|Inventory")
     bool GetInventoryItemAtOffset(int32 Offset, FSlavicInventoryItem& Item) const;
 
-    /** Add a new entry or replace an existing entry with the same ItemId. */
+    /** Add a new owned item or update an existing one. Returns false if the ID is empty or the inventory is full. */
     UFUNCTION(BlueprintCallable, Category = "Slavic|Tab Menu|Inventory")
-    void AddOrUpdateInventoryItem(const FSlavicInventoryItem& Item);
+    bool AddOrUpdateInventoryItem(const FSlavicInventoryItem& Item);
+
+    /** Pick up a catalog item by ID. Returns false for unknown IDs, duplicates, or a full inventory. */
+    UFUNCTION(BlueprintCallable, Category = "Slavic|Tab Menu|Inventory")
+    bool TryPickUpInventoryItem(FName ItemId);
 
     /** Returns true when the pawn has a chargeable flashlight. Fraction is in [0, 1]. */
     UFUNCTION(BlueprintPure, Category = "Slavic|Tab Menu|Status")
@@ -65,6 +69,7 @@ public:
     virtual void FlushPressedKeys() override;
 
 protected:
+    virtual void BeginPlay() override;
     virtual void SetupInputComponent() override;
     virtual void ReceivedPlayer() override;
     virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
@@ -123,7 +128,8 @@ protected:
     UPROPERTY(EditDefaultsOnly, Category = "Slavic|Tab Menu")
     TSubclassOf<USlavicTabMenuWidget> TabMenuWidgetClass;
 
-    UPROPERTY(EditDefaultsOnly, Category = "Slavic|Tab Menu|Inventory")
+    /** Item definitions available for pickup. The starting flashlight is granted separately. */
+    UPROPERTY(EditDefaultsOnly, Category = "Slavic|Tab Menu|Inventory", meta = (DisplayName = "Item Catalog"))
     TArray<FSlavicInventoryItem> InventoryItems;
 
 private:
@@ -141,6 +147,10 @@ private:
     UPROPERTY(Transient)
     TObjectPtr<USlavicTabMenuWidget> TabMenuWidget;
 
+    UPROPERTY(Transient)
+    TArray<FSlavicInventoryItem> OwnedInventoryItems;
+
+    static constexpr int32 InventoryCapacity = 3;
     ESlavicTabMenuPage TabMenuPage = ESlavicTabMenuPage::Inventory;
     int32 SelectedInventoryIndex = 0;
 

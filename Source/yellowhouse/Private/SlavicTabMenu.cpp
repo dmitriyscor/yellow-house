@@ -6,13 +6,28 @@
 #include "SlavicCharacter.h"
 #include "SlavicPlayerController.h"
 
+namespace
+{
+    const FName FlashlightItemId(TEXT("Flashlight"));
+    const FName NumericFlashlightItemId(TEXT("1"));
+}
+
 ASlavicPlayerController::ASlavicPlayerController()
 {
     FSlavicInventoryItem& Flashlight = InventoryItems.AddDefaulted_GetRef();
-    Flashlight.ItemId = TEXT("Flashlight");
+    Flashlight.ItemId = FlashlightItemId;
     Flashlight.DisplayName = NSLOCTEXT("SlavicInventory", "FlashlightName", "Flashlight");
     Flashlight.Description = NSLOCTEXT("SlavicInventory", "FlashlightDescription",
         "A mechanical flashlight. Wind the lever to charge it.");
+}
+
+void ASlavicPlayerController::BeginPlay()
+{
+    if (!TryPickUpInventoryItem(FlashlightItemId) && !TryPickUpInventoryItem(NumericFlashlightItemId))
+    {
+        AddOrUpdateInventoryItem(GetDefault<ASlavicPlayerController>()->InventoryItems[0]);
+    }
+    Super::BeginPlay();
 }
 
 void ASlavicPlayerController::ToggleTabMenu()
@@ -93,7 +108,7 @@ void ASlavicPlayerController::SetTabMenuPage(ESlavicTabMenuPage Page)
 
 void ASlavicPlayerController::MoveInventorySelection(int32 Steps)
 {
-    const int32 Count = InventoryItems.Num();
+    const int32 Count = OwnedInventoryItems.Num();
     if (Count < 2 || TabMenuPage != ESlavicTabMenuPage::Inventory)
     {
         return;
@@ -110,8 +125,9 @@ void ASlavicPlayerController::MoveInventorySelection(int32 Steps)
 
 bool ASlavicPlayerController::GetInventoryItemAtOffset(int32 Offset, FSlavicInventoryItem& Item) const
 {
-    const int32 Count = InventoryItems.Num();
-    if (Count == 0)
+    const int32 Count = OwnedInventoryItems.Num();
+    // The right preview already represents the other item in a two-item wheel.
+    if (Count == 0 || (Count == 1 && Offset != 0) || (Count == 2 && Offset == -1))
     {
         Item = FSlavicInventoryItem();
         return false;
@@ -119,27 +135,44 @@ bool ASlavicPlayerController::GetInventoryItemAtOffset(int32 Offset, FSlavicInve
 
     const int32 Index = static_cast<int32>(
         ((static_cast<int64>(SelectedInventoryIndex) + Offset) % Count + Count) % Count);
-    Item = InventoryItems[Index];
+    Item = OwnedInventoryItems[Index];
     return true;
 }
 
-void ASlavicPlayerController::AddOrUpdateInventoryItem(const FSlavicInventoryItem& Item)
+bool ASlavicPlayerController::AddOrUpdateInventoryItem(const FSlavicInventoryItem& Item)
 {
     if (Item.ItemId.IsNone())
     {
-        return;
+        return false;
     }
 
-    if (FSlavicInventoryItem* Existing = InventoryItems.FindByPredicate([&Item](const FSlavicInventoryItem& Entry)
+    if (FSlavicInventoryItem* Existing = OwnedInventoryItems.FindByPredicate([&Item](const FSlavicInventoryItem& Entry)
         { return Entry.ItemId == Item.ItemId; }))
     {
         *Existing = Item;
     }
     else
     {
-        InventoryItems.Add(Item);
+        if (OwnedInventoryItems.Num() >= InventoryCapacity)
+        {
+            return false;
+        }
+        OwnedInventoryItems.Add(Item);
     }
     RefreshTabMenu();
+    return true;
+}
+
+bool ASlavicPlayerController::TryPickUpInventoryItem(FName ItemId)
+{
+    const auto MatchesId = [ItemId](const FSlavicInventoryItem& Item) { return Item.ItemId == ItemId; };
+    if (OwnedInventoryItems.ContainsByPredicate(MatchesId))
+    {
+        return false;
+    }
+
+    const FSlavicInventoryItem* Definition = InventoryItems.FindByPredicate(MatchesId);
+    return Definition && AddOrUpdateInventoryItem(*Definition);
 }
 
 bool ASlavicPlayerController::GetFlashlightStatus(float& ChargeFraction) const
