@@ -7,7 +7,7 @@ public class yellowhouse : ModuleRules
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         PublicDependencyModuleNames.AddRange(new[]
         {
-            "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "UMG"
+            "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "UMG", "DeveloperSettings"
         });
 
         PrivateDependencyModuleNames.AddRange(new[] { "Slate", "SlateCore" });

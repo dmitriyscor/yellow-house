@@ -4,6 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "SlavicFlashlight.generated.h"
 
+class UPointLightComponent;
 class USpotLightComponent;
 class UStaticMeshComponent;
 class USoundBase;
@@ -48,6 +49,13 @@ protected:
     UPROPERTY(EditDefaultsOnly, Category = "Flashlight", meta = (ClampMin = "0.0"))
     float FullChargeIntensity = 12.0f;
 
+    /** Unitless brightness of the shadowless glow that stands in for light bounced off nearby walls. Zero disables it. */
+    UPROPERTY(EditDefaultsOnly, Category = "Flashlight", meta = (ClampMin = "0.0"))
+    float FullChargeGlow = 0.15f;
+
+    UPROPERTY(EditDefaultsOnly, Category = "Flashlight", meta = (ClampMin = "1.0", Units = "cm"))
+    float GlowRadius = 300.0f;
+
     UPROPERTY(EditDefaultsOnly, Category = "Flashlight")
     FRotator CrankSqueeze = FRotator(0.0, 0.0, 12.0);
 
@@ -71,6 +79,9 @@ private:
 
     UPROPERTY(Transient)
     TObjectPtr<USpotLightComponent> Beam;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UPointLightComponent> Glow;
 
     UPROPERTY(Transient)
     TObjectPtr<UStaticMeshComponent> Crank;

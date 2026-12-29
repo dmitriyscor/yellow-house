@@ -1,5 +1,6 @@
 #include "SlavicFlashlight.h"
 
+#include "Components/PointLightComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Kismet/GameplayStatics.h"
@@ -35,6 +36,22 @@ void ASlavicFlashlight::BeginPlay()
     }
 
     Beam = FindComponentByClass<USpotLightComponent>();
+    if (Beam && FullChargeGlow > 0.0f)
+    {
+        Glow = NewObject<UPointLightComponent>(this, TEXT("FlashlightGlow"));
+        Glow->SetupAttachment(Beam);
+        Glow->SetMobility(EComponentMobility::Movable);
+        // Unphysical falloff keeps the glow even instead of burning out the hands.
+        Glow->bUseInverseSquaredFalloff = false;
+        Glow->LightFalloffExponent = 2.0f;
+        Glow->SetAttenuationRadius(GlowRadius);
+        Glow->SetCastShadows(false);
+        Glow->SetSpecularScale(0.0f);
+        Glow->SetLightColor(Beam->GetLightColor());
+        Glow->bUseTemperature = Beam->bUseTemperature;
+        Glow->Temperature = Beam->Temperature;
+        Glow->RegisterComponent();
+    }
     TInlineComponentArray<UStaticMeshComponent*> Meshes(this);
     for (UStaticMeshComponent* Mesh : Meshes)
     {
@@ -209,6 +226,11 @@ void ASlavicFlashlight::RefreshBeam()
     {
         Beam->SetIntensity(FullChargeIntensity * Charge);
         Beam->SetVisibility(bEquipped && Charge > 0.0f);
+    }
+    if (Glow)
+    {
+        Glow->SetIntensity(FullChargeGlow * Charge);
+        Glow->SetVisibility(bEquipped && Charge > 0.0f);
     }
 }
 
