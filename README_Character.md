@@ -27,6 +27,6 @@ Aim at an interactable object and press **E** or **left-click** to use it. [Inte
 
 ## Tab Menu
 
-Press **Tab** to open the inventory. Use the **left and right arrow keys** to cycle through the item wheel and read the selected item’s description. The bottom status bar shows the flashlight’s live charge. Switch between **Inventory** and **Notebook** using the top tabs, or close the menu with **Tab**, **Esc**, or **Exit**. Map and Notes are planned for the Notebook.
+Press **Tab** for Inventory or **N** for Notebook. Press the active page’s key again to close it, or use **Esc** or **Exit** from either page. You can also switch pages using the top tabs. In Inventory, use the **left and right arrow keys** to cycle through the item wheel and read the selected item’s description. The bottom status bar shows the flashlight’s live charge. Map and Notes are planned for the Notebook.
 
 [SlavicTabMenu.cpp](Source/yellowhouse/Private/SlavicTabMenu.cpp) handles menu input, page switching, and item selection. [WBP_TabMenu](Content/TabMenu/WBP_TabMenu.uasset) provides the layout. The [Widget Blueprint setup guide](Docs/TabMenuSetup.md) covers wiring buttons and refreshing the UI from the controller.

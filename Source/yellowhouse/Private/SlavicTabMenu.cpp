@@ -17,9 +17,26 @@ ASlavicPlayerController::ASlavicPlayerController()
 
 void ASlavicPlayerController::ToggleTabMenu()
 {
+    ToggleTabMenuPage(ESlavicTabMenuPage::Inventory);
+}
+
+void ASlavicPlayerController::ToggleNotebook()
+{
+    ToggleTabMenuPage(ESlavicTabMenuPage::Notebook);
+}
+
+void ASlavicPlayerController::ToggleTabMenuPage(ESlavicTabMenuPage Page)
+{
     if (IsTabMenuOpen())
     {
-        CloseTabMenu();
+        if (TabMenuPage == Page)
+        {
+            CloseTabMenu();
+        }
+        else
+        {
+            SetTabMenuPage(Page);
+        }
         return;
     }
 
@@ -29,7 +46,7 @@ void ASlavicPlayerController::ToggleTabMenu()
         return;
     }
 
-    TabMenuPage = ESlavicTabMenuPage::Inventory;
+    TabMenuPage = Page;
     USlavicTabMenuWidget* Widget = CreateWidget<USlavicTabMenuWidget>(this, TabMenuWidgetClass);
     TabMenuWidget = Widget;
     if (!Widget || !Widget->AddToPlayerScreen(20))
@@ -152,9 +169,21 @@ FReply USlavicTabMenuWidget::NativeOnPreviewKeyDown(const FGeometry& InGeometry,
     if (Controller && Controller->IsTabMenuOpen())
     {
         const FKey Key = InKeyEvent.GetKey();
-        if (Key == EKeys::Tab || Key == EKeys::Escape)
+        if (Key == EKeys::Tab || Key == EKeys::N || Key == EKeys::Escape)
         {
-            if (!InKeyEvent.IsRepeat())
+            if (InKeyEvent.IsRepeat())
+            {
+                return FReply::Handled();
+            }
+            if (Key == EKeys::Tab)
+            {
+                Controller->ToggleTabMenu();
+            }
+            else if (Key == EKeys::N)
+            {
+                Controller->ToggleNotebook();
+            }
+            else
             {
                 Controller->CloseTabMenu();
             }

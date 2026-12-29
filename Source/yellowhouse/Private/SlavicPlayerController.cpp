@@ -91,6 +91,7 @@ void ASlavicPlayerController::SetupInputComponent()
     if (InputComponent)
     {
         InputComponent->BindKey(EKeys::Tab, IE_Pressed, this, &ASlavicPlayerController::ToggleTabMenu);
+        InputComponent->BindKey(EKeys::N, IE_Pressed, this, &ASlavicPlayerController::ToggleNotebook);
     }
 
     if (UEnhancedInputComponent* EnhancedInput = Cast<UEnhancedInputComponent>(InputComponent); EnhancedInput && IA_Pause)

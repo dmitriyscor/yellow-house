@@ -29,6 +29,9 @@ public:
     void ToggleTabMenu();
 
     UFUNCTION(BlueprintCallable, Category = "Slavic|Tab Menu")
+    void ToggleNotebook();
+
+    UFUNCTION(BlueprintCallable, Category = "Slavic|Tab Menu")
     void CloseTabMenu();
 
     UFUNCTION(BlueprintCallable, Category = "Slavic|Tab Menu")
@@ -132,6 +135,7 @@ private:
     void HandleMove(const FInputActionValue& Value);
     void HandleLook(const FInputActionValue& Value, bool bMouseLook);
     void HandlePause();
+    void ToggleTabMenuPage(ESlavicTabMenuPage Page);
     void RefreshTabMenu();
 
     UPROPERTY(Transient)
