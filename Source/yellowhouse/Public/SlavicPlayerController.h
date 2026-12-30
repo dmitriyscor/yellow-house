@@ -11,7 +11,9 @@ class UEnhancedInputComponent;
 class UEnhancedInputLocalPlayerSubsystem;
 class UInputAction;
 class UInputMappingContext;
+class ASlavicPuzzle;
 class USlavicChestWidget;
+class USlavicPuzzleWidget;
 class USlavicTabMenuWidget;
 class UUserWidget;
 struct FInputActionValue;
@@ -89,6 +91,15 @@ public:
 
     UFUNCTION(BlueprintPure, Category = "Slavic|Chest")
     bool IsChestOpen() const { return ChestWidget != nullptr; }
+
+    /** Look at a puzzle from above and pass the cursor to it. */
+    void OpenPuzzle(ASlavicPuzzle& Puzzle);
+
+    UFUNCTION(BlueprintCallable, Category = "Slavic|Puzzle")
+    void ClosePuzzle();
+
+    UFUNCTION(BlueprintPure, Category = "Slavic|Puzzle")
+    bool IsPuzzleOpen() const { return PuzzleWidget != nullptr; }
 
     /** False while the flashlight is in chest storage. */
     UFUNCTION(BlueprintPure, Category = "Slavic|Tab Menu|Inventory")
@@ -192,6 +203,9 @@ private:
 
     UPROPERTY(Transient)
     TObjectPtr<USlavicChestWidget> ChestWidget;
+
+    UPROPERTY(Transient)
+    TObjectPtr<USlavicPuzzleWidget> PuzzleWidget;
 
     static constexpr int32 InventoryCapacity = 3;
     ESlavicTabMenuPage TabMenuPage = ESlavicTabMenuPage::Inventory;

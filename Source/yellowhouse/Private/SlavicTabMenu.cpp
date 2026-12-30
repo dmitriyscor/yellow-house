@@ -6,6 +6,8 @@
 #include "SlavicCharacter.h"
 #include "SlavicChestWidget.h"
 #include "SlavicPlayerController.h"
+#include "SlavicPuzzle.h"
+#include "SlavicPuzzleWidget.h"
 
 namespace
 {
@@ -133,6 +135,47 @@ void ASlavicPlayerController::CloseChest()
         Widget->RemoveFromParent();
         ReturnToGame();
     }
+}
+
+void ASlavicPlayerController::OpenPuzzle(ASlavicPuzzle& Puzzle)
+{
+    if (!CanOpenMenu())
+    {
+        return;
+    }
+
+    PuzzleWidget = CreateWidget<USlavicPuzzleWidget>(this);
+    if (!PuzzleWidget || !PuzzleWidget->AddToPlayerScreen(20))
+    {
+        PuzzleWidget = nullptr;
+        return;
+    }
+
+    PuzzleWidget->SetPuzzle(Puzzle);
+    Puzzle.SetPuzzleOpen(true);
+    SetViewTargetWithBlend(&Puzzle, 0.5f, VTBlend_Cubic);
+    FocusMenu(*PuzzleWidget);
+}
+
+void ASlavicPlayerController::ClosePuzzle()
+{
+    if (!PuzzleWidget)
+    {
+        return;
+    }
+
+    USlavicPuzzleWidget* Widget = PuzzleWidget;
+    PuzzleWidget = nullptr;
+    if (ASlavicPuzzle* Puzzle = Widget->GetPuzzle())
+    {
+        Puzzle->SetPuzzleOpen(false);
+    }
+    Widget->RemoveFromParent();
+    if (APawn* ViewedPawn = GetPawn())
+    {
+        SetViewTargetWithBlend(ViewedPawn, 0.4f, VTBlend_Cubic);
+    }
+    ReturnToGame();
 }
 
 void ASlavicPlayerController::CloseTabMenu()

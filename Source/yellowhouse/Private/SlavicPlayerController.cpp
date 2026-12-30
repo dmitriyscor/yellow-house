@@ -194,6 +194,7 @@ void ASlavicPlayerController::SetPawn(APawn* InPawn)
     {
         CloseTabMenu();
         CloseChest();
+        ClosePuzzle();
     }
     Super::SetPawn(InPawn);
     if (!Cast<ASlavicCharacter>(InPawn))
@@ -206,6 +207,7 @@ void ASlavicPlayerController::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
     CloseTabMenu();
     CloseChest();
+    ClosePuzzle();
 #if PLATFORM_WINDOWS
     IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().RemoveAll(this);
 #endif
@@ -258,7 +260,7 @@ void ASlavicPlayerController::HandleLook(const FInputActionValue& Value, bool bM
 
 void ASlavicPlayerController::HandlePause()
 {
-    if (IsTabMenuOpen() || IsChestOpen())
+    if (IsTabMenuOpen() || IsChestOpen() || IsPuzzleOpen())
     {
         return;
     }
