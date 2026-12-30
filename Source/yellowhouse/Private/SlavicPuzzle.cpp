@@ -78,11 +78,6 @@ ASlavicPuzzle::ASlavicPuzzle()
         Mesh->SetCanEverAffectNavigation(false);
         PieceMeshes.Add(Mesh);
     }
-
-    CenterItem.ItemId = TEXT("ChildrenRoomPuzzlePiece");
-    CenterItem.DisplayName = NSLOCTEXT("SlavicPuzzle", "CenterName", "Puzzle Piece");
-    CenterItem.Description = NSLOCTEXT("SlavicPuzzle", "CenterDescription",
-        "An artifact from the children's room. The picture is right, yet the piece does not fit.");
 }
 
 int32 ASlavicPuzzle::GetHomeSlot(int32 Index)
@@ -430,9 +425,15 @@ bool ASlavicPuzzle::TryTakeCenterPiece(ASlavicPlayerController& Controller)
         return false;
     }
 
-    bInventoryFull = !Controller.AddOrUpdateInventoryItem(CenterItem);
+    bInventoryFull = Controller.GetInventoryItemCount() >= Controller.GetInventoryCapacity();
     if (bInventoryFull)
     {
+        return false;
+    }
+    if (!Controller.TryPickUpInventoryItem(CenterItemId))
+    {
+        UE_LOG(LogTemp, Warning, TEXT("%s cannot grant item '%s'. Check the controller's Item Catalog."),
+            *GetName(), *CenterItemId.ToString());
         return false;
     }
 

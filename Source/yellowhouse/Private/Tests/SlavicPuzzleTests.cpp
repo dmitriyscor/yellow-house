@@ -15,7 +15,10 @@ bool FSlavicPuzzleTest::RunTest(const FString& Parameters)
     UWorld* World = UWorld::CreateWorld(EWorldType::Game, false);
     ON_SCOPE_EXIT { World->DestroyWorld(false); };
 
-    ASlavicPlayerController* Controller = World->SpawnActor<ASlavicPlayerController>();
+    // The game's controller, because its Item Catalog defines the centre piece.
+    UClass* ControllerClass = LoadClass<ASlavicPlayerController>(nullptr,
+        TEXT("/Game/FirstPerson/BP_SlavicController.BP_SlavicController_C"));
+    ASlavicPlayerController* Controller = World->SpawnActor<ASlavicPlayerController>(ControllerClass);
     ASlavicPuzzle* Puzzle = World->SpawnActor<ASlavicPuzzle>();
     if (!TestNotNull(TEXT("Controller"), Controller) || !TestNotNull(TEXT("Puzzle"), Puzzle))
     {
@@ -162,6 +165,10 @@ bool FSlavicPuzzleTest::RunTest(const FString& Parameters)
     Controller->StoreInventoryItem(TEXT("A"));
     TestTrue(TEXT("A free slot accepts the piece later"), Puzzle->TryTakeCenterPiece(*Controller));
     TestEqual(TEXT("The piece fills the slot"), Controller->GetInventoryItemCount(), 3);
+    const FSlavicInventoryItem& Artifact = Controller->GetInventoryItems().Last();
+    TestEqual(TEXT("The piece comes from the catalog"), Artifact.ItemId, FName(TEXT("5")));
+    TestTrue(TEXT("The catalog entry is complete"),
+        !Artifact.DisplayName.IsEmpty() && !Artifact.Description.IsEmpty() && Artifact.Icon);
     TestFalse(TEXT("The piece cannot be taken twice"), Puzzle->TryTakeCenterPiece(*Controller));
     return true;
 }

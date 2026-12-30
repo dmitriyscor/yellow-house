@@ -2,7 +2,6 @@
 
 #include "CoreMinimal.h"
 #include "SlavicMasterItem.h"
-#include "SlavicTabMenuTypes.h"
 #include "SlavicPuzzle.generated.h"
 
 class ASlavicPlayerController;
@@ -95,9 +94,9 @@ protected:
     UPROPERTY(EditDefaultsOnly, Category = "Puzzle")
     TObjectPtr<UStaticMesh> CenterMesh;
 
-    /** Inventory entry granted for the centre piece. */
+    /** Item granted for the centre piece. Its name, description, and icon are in the controller's Item Catalog. */
     UPROPERTY(EditAnywhere, Category = "Puzzle")
-    FSlavicInventoryItem CenterItem;
+    FName CenterItemId = TEXT("5");
 
     /** Change it for another starting layout. */
     UPROPERTY(EditAnywhere, Category = "Puzzle")
