@@ -290,7 +290,21 @@ bool ASlavicPlayerController::DiscardSelectedInventoryItem()
         return false;
     }
 
+    const FName ItemId = OwnedInventoryItems[SelectedInventoryIndex].ItemId;
     RemoveOwnedInventoryItemAt(SelectedInventoryIndex);
+    OnInventoryItemDiscarded.Broadcast(ItemId);
+    return true;
+}
+
+bool ASlavicPlayerController::RemoveInventoryItem(FName ItemId)
+{
+    const int32 Index = FindItem(OwnedInventoryItems, ItemId);
+    if (Index == INDEX_NONE)
+    {
+        return false;
+    }
+
+    RemoveOwnedInventoryItemAt(Index);
     return true;
 }
 

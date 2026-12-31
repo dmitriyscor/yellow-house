@@ -69,6 +69,14 @@ public:
     UFUNCTION(BlueprintCallable, Category = "Slavic|Tab Menu|Inventory")
     bool DiscardSelectedInventoryItem();
 
+    /** Fires with the item ID after the player throws an item away. Items used through RemoveInventoryItem do not fire it. */
+    DECLARE_MULTICAST_DELEGATE_OneParam(FOnInventoryItemDiscarded, FName);
+    FOnInventoryItemDiscarded OnInventoryItemDiscarded;
+
+    /** Use up a carried item, such as a painting put on a wall. Returns false when it is not carried. */
+    UFUNCTION(BlueprintCallable, Category = "Slavic|Tab Menu|Inventory")
+    bool RemoveInventoryItem(FName ItemId);
+
     UFUNCTION(BlueprintPure, Category = "Slavic|Tab Menu|Inventory")
     int32 GetInventoryCapacity() const { return InventoryCapacity; }
 
