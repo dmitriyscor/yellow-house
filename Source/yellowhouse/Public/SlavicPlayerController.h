@@ -61,9 +61,13 @@ public:
     UFUNCTION(BlueprintCallable, Category = "Slavic|Tab Menu|Inventory")
     bool AddOrUpdateInventoryItem(const FSlavicInventoryItem& Item);
 
-    /** Pick up a catalog item by ID. Returns false for unknown IDs, items already carried or stored, or a full inventory. */
+    /** Pick up a catalog item into a free slot. Duplicate Heal Items are allowed. */
     UFUNCTION(BlueprintCallable, Category = "Slavic|Tab Menu|Inventory")
     bool TryPickUpInventoryItem(FName ItemId);
+
+    /** Remove the selected carried item. Returns false when there is no selection. */
+    UFUNCTION(BlueprintCallable, Category = "Slavic|Tab Menu|Inventory")
+    bool DiscardSelectedInventoryItem();
 
     UFUNCTION(BlueprintPure, Category = "Slavic|Tab Menu|Inventory")
     int32 GetInventoryCapacity() const { return InventoryCapacity; }
@@ -101,7 +105,7 @@ public:
     UFUNCTION(BlueprintPure, Category = "Slavic|Puzzle")
     bool IsPuzzleOpen() const { return PuzzleWidget != nullptr; }
 
-    /** False while the flashlight is in chest storage. */
+    /** True when the flashlight is in the carried inventory. */
     UFUNCTION(BlueprintPure, Category = "Slavic|Tab Menu|Inventory")
     bool IsCarryingFlashlight() const;
 
@@ -186,6 +190,8 @@ private:
     void HandleLook(const FInputActionValue& Value, bool bMouseLook);
     void HandlePause();
     void ToggleTabMenuPage(ESlavicTabMenuPage Page);
+    bool AddCarriedItem(const FSlavicInventoryItem& Item);
+    void RemoveOwnedInventoryItemAt(int32 Index);
     void RefreshTabMenu();
     void RefreshChest();
     bool CanOpenMenu() const;

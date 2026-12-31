@@ -13,6 +13,7 @@ namespace
 {
     const FName FlashlightItemId(TEXT("Flashlight"));
     const FName NumericFlashlightItemId(TEXT("1"));
+    const FName HealItemId(TEXT("12"));
 
     int32 FindItem(const TArray<FSlavicInventoryItem>& Items, FName ItemId)
     {
@@ -250,11 +251,7 @@ bool ASlavicPlayerController::AddOrUpdateInventoryItem(const FSlavicInventoryIte
     }
     else
     {
-        if (OwnedInventoryItems.Num() >= InventoryCapacity)
-        {
-            return false;
-        }
-        OwnedInventoryItems.Add(Item);
+        return AddCarriedItem(Item);
     }
     RefreshTabMenu();
     RefreshChest();
@@ -263,13 +260,38 @@ bool ASlavicPlayerController::AddOrUpdateInventoryItem(const FSlavicInventoryIte
 
 bool ASlavicPlayerController::TryPickUpInventoryItem(FName ItemId)
 {
-    if (FindItem(OwnedInventoryItems, ItemId) != INDEX_NONE || FindItem(StoredItems, ItemId) != INDEX_NONE)
+    if (ItemId.IsNone() || (ItemId != HealItemId &&
+        (FindItem(OwnedInventoryItems, ItemId) != INDEX_NONE || FindItem(StoredItems, ItemId) != INDEX_NONE)))
     {
         return false;
     }
 
     const int32 Definition = FindItem(InventoryItems, ItemId);
-    return Definition != INDEX_NONE && AddOrUpdateInventoryItem(InventoryItems[Definition]);
+    return Definition != INDEX_NONE && AddCarriedItem(InventoryItems[Definition]);
+}
+
+bool ASlavicPlayerController::AddCarriedItem(const FSlavicInventoryItem& Item)
+{
+    if (OwnedInventoryItems.Num() >= InventoryCapacity)
+    {
+        return false;
+    }
+
+    OwnedInventoryItems.Add(Item);
+    RefreshTabMenu();
+    RefreshChest();
+    return true;
+}
+
+bool ASlavicPlayerController::DiscardSelectedInventoryItem()
+{
+    if (!OwnedInventoryItems.IsValidIndex(SelectedInventoryIndex))
+    {
+        return false;
+    }
+
+    RemoveOwnedInventoryItemAt(SelectedInventoryIndex);
+    return true;
 }
 
 bool ASlavicPlayerController::StoreInventoryItem(FName ItemId)
@@ -281,6 +303,12 @@ bool ASlavicPlayerController::StoreInventoryItem(FName ItemId)
     }
 
     StoredItems.Add(OwnedInventoryItems[Index]);
+    RemoveOwnedInventoryItemAt(Index);
+    return true;
+}
+
+void ASlavicPlayerController::RemoveOwnedInventoryItemAt(int32 Index)
+{
     OwnedInventoryItems.RemoveAt(Index);
     if (SelectedInventoryIndex > Index || SelectedInventoryIndex == OwnedInventoryItems.Num())
     {
@@ -294,7 +322,6 @@ bool ASlavicPlayerController::StoreInventoryItem(FName ItemId)
     }
     RefreshTabMenu();
     RefreshChest();
-    return true;
 }
 
 bool ASlavicPlayerController::TakeStoredItem(FName ItemId)
